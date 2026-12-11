@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guia Delas RJ</title>
+<link rel="icon" href="logo.png">
+<style>
+/* Pantone aproximado: Milk Coffee 12-1314 TAE / Plum Noir 19-2520 TCX */
+:root{--milk:#E6CFB2;--plum:#4B1536;--bg:var(--milk);--fg:var(--plum);--btn:var(--plum);--btn-fg:var(--milk);--line:rgba(75,21,54,.18);--card:rgba(255,255,255,.42);--shadow:0 8px 28px rgba(75,21,54,.16)}
+:root[data-theme=dark]{--bg:var(--plum);--fg:var(--milk);--btn:var(--milk);--btn-fg:var(--plum);--line:rgba(230,207,178,.22);--card:rgba(255,255,255,.07);--shadow:0 8px 28px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:sans-serif;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;gap:12px;padding:12px}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+header img{height:52px;border-radius:14px;background:#FCF6EC;padding:2px 8px}
+header .sp{flex:1}
+button,select,textarea{font:inherit}
+.btn{background:var(--btn);color:var(--btn-fg);border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(75,21,54,.22);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--fg);border:1.5px solid var(--fg);box-shadow:none}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+main{flex:1;display:grid;grid-template-columns:1fr 400px;gap:12px;min-height:0}
+.mapwrap{position:relative;min-height:0;border-radius:28px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+.mapwrap #map{position:absolute;inset:0;background:var(--line)}
+#addBtn{position:absolute;left:14px;top:14px;z-index:2;padding:12px 22px}
+aside{display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);overflow:hidden}
+.tabs{display:flex;gap:6px;margin:12px;padding:5px;background:var(--line);border-radius:999px}
+.tabs button{flex:1;background:none;border:0;border-radius:999px;color:var(--fg);padding:9px 4px;font-weight:700;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--btn);color:var(--btn-fg)}
+.panel{display:none;padding:6px 18px 18px;overflow:auto;flex:1}
+.panel.on{display:block}
+.panel h2{margin:4px 0 8px;font-size:1.25rem}
+.panel p{line-height:1.6;max-width:60ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:10px 0}
+select{width:100%;padding:11px 14px;border-radius:999px;border:1.5px solid var(--fg);background:var(--bg);color:var(--fg);margin:4px 0 10px}
+.rep{display:flex;gap:10px;cursor:pointer;align-items:flex-start;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:18px;padding:12px;margin:8px 0}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:3px}
+.verde{background:#2E9E5B}.laranja{background:#F08A24}.vermelho{background:#D32F2F}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem;margin:8px 0}
+.legend span{display:flex;gap:6px;align-items:center}
+dialog{border:1px solid var(--line);border-radius:28px;background:var(--bg);color:var(--fg);max-width:420px;width:92%;padding:24px;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(75,21,54,.55)}
+dialog label.n{display:flex;gap:8px;align-items:center;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:16px;cursor:pointer}
+textarea{width:100%;min-height:80px;border-radius:16px;border:1.5px solid var(--fg);background:transparent;color:var(--fg);padding:10px;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.hint{font-size:.85rem;opacity:.85}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--btn);color:var(--btn-fg);padding:12px 20px;border-radius:999px;display:none;z-index:9;box-shadow:var(--shadow)}
+@media(max-width:860px){body{padding:8px;gap:8px}main{grid-template-columns:1fr;grid-template-rows:52vh 1fr;gap:8px}header img{height:40px}.btn{padding:9px 14px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Guia Delas RJ">
+  <span class="sp"></span>
+  <button class="btn ghost" id="theme" aria-label="Alternar modo claro e escuro">Modo escuro</button>
+  <button class="btn" id="login">Entrar</button>
+</header>
+<main>
+  <div class="mapwrap">
+    <button class="btn" id="addBtn">+ Marcar um local</button>
+    <div id="map" role="application" aria-label="Mapa do município do Rio de Janeiro"></div>
+  </div>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-p="stats">Dados ISP</button>
+      <button role="tab" aria-selected="false" data-p="rel">Relatos</button>
+      <button role="tab" aria-selected="false" data-p="sobre">Sobre nós</button>
+    </div>
+    <section class="panel on" id="stats">
+      <h2>Segurança por delegacia</h2>
+      <p class="hint">Fonte: ISP-RJ, série histórica mensal por área de delegacia (CISP).</p>
+      <label for="cisp">Delegacia</label><select id="cisp"></select>
+      <label for="ind">Indicador</label><select id="ind"></select>
+      <div class="card" id="chart"></div>
+      <p class="hint" id="statmsg"></p>
+    </section>
+    <section class="panel" id="rel">
+      <h2>Relatos das usuárias</h2>
+      <div class="legend"><span><i class="dot verde"></i>Seguro</span><span><i class="dot laranja"></i>Atenção</span><span><i class="dot vermelho"></i>Perigoso</span></div>
+      <div id="list"></div>
+    </section>
+    <section class="panel" id="sobre">
+      <h2>Sobre nós</h2>
+      <p>O Guia Delas RJ foi desenvolvido para ser um lugar de troca. Nos baseamos em informações oficiais sobre a nossa segurança no município do Rio de Janeiro, mas aqui VOCÊ é ouvida!</p>
+      <p>Compartilhe sua experiência nos seus passeios e compromissos. Indique locais onde a sua segurança foi respeitada ou ameaçada.</p>
+      <p class="hint">Os relatos são anônimos e refletem a experiência de cada usuária.</p>
+    </section>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <h2 style="margin-top:0">Nova marcação</h2>
+  <fieldset style="border:0;padding:0;margin:0">
+    <label class="n"><input type="radio" name="nv" value="verde" checked><i class="dot verde"></i>Baixo: me senti segura</label>
+    <label class="n"><input type="radio" name="nv" value="laranja"><i class="dot laranja"></i>Médio: precisa de atenção</label>
+    <label class="n"><input type="radio" name="nv" value="vermelho"><i class="dot vermelho"></i>Alto: perigoso</label>
+  </fieldset>
+  <label for="txt">O que aconteceu neste local?</label>
+  <textarea id="txt" maxlength="100"></textarea>
+  <div class="hint"><span id="cnt">0</span>/100</div>
+  <div class="row"><button class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">Salvar marcação</button></div>
+</dialog>
+<dialog id="dlgLogin">
+  <h2 style="margin-top:0">Entrar</h2>
+  <p>Entre com Google ou SMS. Suas marcações continuam anônimas.</p>
+  <div class="row" style="justify-content:stretch;flex-direction:column">
+    <button class="btn" id="gLogin">Continuar com Google</button>
+    <button class="btn ghost" id="sLogin">Continuar com SMS</button>
+    <button class="btn ghost" id="closeLogin">Fechar</button>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const CONFIG = {
+  MAPS_KEY: 'AIzaSyCd-xdAUP1CoeSh5MyRWBC_eInbExmXyQc',
+  PRIVY_APP_ID: '',
+  DADOS_ISP: 'dados-isp.json'
+};
+const CENTRO = {lat: -22.9068, lng: -43.4000};
+const LIMITES = {north: -22.74, south: -23.09, west: -43.80, east: -43.09};
+const COR = {verde: '#2E9E5B', laranja: '#F08A24', vermelho: '#D32F2F'};
+const $ = s => document.querySelector(s);
+let map, tmpLatLng, adding = false, markers = {}, infoWin;
+
+/* ---------- tema ---------- */
+const root = document.documentElement;
+function setTheme(t){
+  root.dataset.theme = t;
+  $('#theme').textContent = t === 'dark' ? 'Modo claro' : 'Modo escuro';
+  localStorage.setItem('gd-theme', t);
+  if(map) map.setOptions({styles: t === 'dark' ? DARK : []});
+}
+setTheme(localStorage.getItem('gd-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
+$('#theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+const DARK = [{elementType:'geometry',stylers:[{color:'#3a1029'}]},{elementType:'labels.text.fill',stylers:[{color:'#E6CFB2'}]},{elementType:'labels.text.stroke',stylers:[{color:'#4B1536'}]},{featureType:'water',elementType:'geometry',stylers:[{color:'#25091a'}]},{featureType:'road',elementType:'geometry',stylers:[{color:'#5c2145'}]}];
+
+/* ---------- abas ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
+});
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+
+/* ---------- login (Privy: Google e SMS) ---------- */
+const Auth = {
+  user: JSON.parse(localStorage.getItem('gd-user') || 'null'),
+  async login(metodo){
+    // Com PRIVY_APP_ID, trocar este bloco pela chamada do SDK da Privy (login Google/SMS e carteira embutida)
+    if(!CONFIG.PRIVY_APP_ID) toast('Modo demonstração: configure o PRIVY_APP_ID para login real.');
+    this.user = {id: 'u' + Math.random().toString(36).slice(2, 8), metodo};
+    localStorage.setItem('gd-user', JSON.stringify(this.user));
+    this.paint();
+  },
+  logout(){this.user = null; localStorage.removeItem('gd-user'); this.paint()},
+  paint(){$('#login').textContent = this.user ? 'Sair' : 'Entrar'}
+};
+Auth.paint();
+$('#login').onclick = () => Auth.user ? Auth.logout() : $('#dlgLogin').showModal();
+$('#closeLogin').onclick = () => $('#dlgLogin').close();
+$('#gLogin').onclick = async () => {await Auth.login('google'); $('#dlgLogin').close()};
+$('#sLogin').onclick = async () => {await Auth.login('sms'); $('#dlgLogin').close()};
+
+/* ---------- relatos (localStorage; trocar por Firebase/Supabase para compartilhar entre usuárias) ---------- */
+const Store = {
+  all: () => JSON.parse(localStorage.getItem('gd-reports') || '[]'),
+  add(r){const a = this.all(); a.unshift(r); localStorage.setItem('gd-reports', JSON.stringify(a))}
+};
+
+function pinIcon(nv){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 2 27 2 15a15 15 0 0 1 30 0c0 12-15 28-15 28z" fill="${COR[nv]}" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="15" r="5.5" fill="#fff"/></svg>`;
+  return {url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), scaledSize: new google.maps.Size(34, 44), anchor: new google.maps.Point(17, 44)};
+}
+const NOME = {verde: 'Baixo risco', laranja: 'Atenção', vermelho: 'Alto risco'};
+
+function drawReport(r){
+  const m = new google.maps.Marker({map, position: {lat: r.lat, lng: r.lng}, icon: pinIcon(r.nv), title: NOME[r.nv]});
+  markers[r.id] = m;
+  m.addListener('click', () => openInfo(r, m));
+  const b = document.createElement('button');
+  b.className = 'rep';
+  b.innerHTML = `<i class="dot ${r.nv}"></i><span></span>`;
+  b.lastChild.textContent = r.texto;
+  b.onclick = () => {map.panTo(m.getPosition()); openInfo(r, m)};
+  $('#list').prepend(b);
+}
+function openInfo(r, m){
+  const d = document.createElement('div');
+  d.style.cssText = 'font-family:sans-serif;color:#4B1536;max-width:220px';
+  const t = document.createElement('strong'); t.textContent = NOME[r.nv];
+  const p = document.createElement('p'); p.style.margin = '4px 0 0'; p.textContent = r.texto;
+  d.append(t, p);
+  infoWin.setContent(d); infoWin.open(map, m);
+}
+
+/* ---------- mapa ---------- */
+function initMap(){
+  map = new google.maps.Map($('#map'), {
+    center: CENTRO, zoom: 11, restriction: {latLngBounds: LIMITES, strictBounds: false},
+    mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
+    styles: root.dataset.theme === 'dark' ? DARK : []
+  });
+  infoWin = new google.maps.InfoWindow();
+  Store.all().reverse().forEach(drawReport);
+  if($('#list').children.length === 0) $('#list').innerHTML = '<p class="hint">Nenhum relato ainda. Toque em "Marcar um local" e seja a primeira.</p>';
+
+  map.addListener('click', e => {
+    if(!adding) return;
+    adding = false; $('#addBtn').textContent = '+ Marcar um local';
+    tmpLatLng = e.latLng; $('#txt').value = ''; $('#cnt').textContent = '0'; $('#dlg').showModal();
+  });
+
+  // pin de "você está aqui" para quem entra no site
+  if(navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => {
+    const p = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    if(p.lat > LIMITES.south && p.lat < LIMITES.north && p.lng > LIMITES.west && p.lng < LIMITES.east){
+      new google.maps.Marker({map, position: p, title: 'Você está aqui', icon: {path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: getComputedStyle(root).getPropertyValue('--plum'), fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3}});
+      map.setCenter(p); map.setZoom(14);
+    }
+  });
+}
+window.initMap = initMap;
+const s = document.createElement('script');
+s.src = `https://maps.googleapis.com/maps/api/js?key=${CONFIG.MAPS_KEY}&callback=initMap&loading=async`;
+s.async = true;
+s.onerror = () => toast('Não foi possível carregar o Google Maps.');
+document.head.appendChild(s);
+
+/* ---------- nova marcação ---------- */
+$('#addBtn').onclick = () => {
+  if(!Auth.user){toast('Entre para marcar um local.'); $('#dlgLogin').showModal(); return}
+  adding = !adding;
+  $('#addBtn').textContent = adding ? 'Toque no mapa para marcar' : '+ Marcar um local';
+};
+$('#txt').oninput = e => $('#cnt').textContent = e.target.value.length;
+$('#cancel').onclick = () => $('#dlg').close();
+$('#save').onclick = () => {
+  const texto = $('#txt').value.trim().slice(0, 100);
+  if(!texto){toast('Escreva um breve relato.'); return}
+  const r = {id: Date.now(), lat: tmpLatLng.lat(), lng: tmpLatLng.lng(), nv: document.querySelector('[name=nv]:checked').value, texto};
+  Store.add(r);
+  const vazio = $('#list p'); if(vazio) vazio.remove();
+  drawReport(r); $('#dlg').close(); toast('Marcação salva.');
+};
+
+/* ---------- estatísticas ISP-RJ ---------- */
+let ISP = null;
+fetch(CONFIG.DADOS_ISP).then(r => r.json()).then(d => {
+  ISP = d;
+  $('#cisp').innerHTML = Object.entries(d.cisps).map(([k, v]) => `<option value="${k}">${k}ª DP - ${v.nome}</option>`).join('');
+  $('#ind').innerHTML = d.indicadores.map(i => `<option value="${i.id}">${i.rotulo}</option>`).join('');
+  drawChart();
+}).catch(() => $('#statmsg').textContent = 'Dados do ISP ainda não gerados. Rode gerar_dados_isp.py com a planilha baixada do ISP-RJ.');
+$('#cisp').onchange = $('#ind').onchange = () => drawChart();
+function drawChart(){
+  if(!ISP) return;
+  const c = ISP.cisps[$('#cisp').value], id = $('#ind').value, v = c.valores[id] || [];
+  const max = Math.max(1, ...v), W = 340, H = 140, bw = W / Math.max(v.length, 1);
+  const bars = v.map((n, i) => `<rect x="${i * bw + 2}" y="${H - n / max * H}" width="${bw - 4}" height="${n / max * H}" rx="3" fill="currentColor"><title>${c.meses[i]}: ${n}</title></rect>`).join('');
+  const total = v.reduce((a, b) => a + b, 0);
+  $('#chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ocorrências mensais">${bars}</svg><strong>${total}</strong> ocorrências em ${v.length} meses (${c.meses[0]} a ${c.meses[v.length - 1]})`;
+  $('#statmsg').textContent = 'Atualizado até ' + ISP.atualizado + '. Dados oficiais do ISP-RJ.';
+}
+</script>
+</body>
+</html>
